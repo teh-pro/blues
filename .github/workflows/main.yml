@@ -20,15 +20,18 @@ jobs:
           update: true
           install: >-
             mingw-w64-ucrt-x86_64-gcc
-            mingw-w64-ucrt-x86_64-make
             mingw-w64-ucrt-x86_64-pkgconf
             mingw-w64-ucrt-x86_64-SDL2
             mingw-w64-ucrt-x86_64-libmodplug
             mingw-w64-ucrt-x86_64-zlib
 
-      - name: Compile
+      - name: Inspect Makefile & Compile
         run: |
-          mingw32-make
+          cat Makefile
+          gcc -O2 -Wall -I. $(pkg-config --cflags sdl2 zlib) \
+            *.c bb/*.c ja/*.c p2/*.c \
+            -o blues.exe \
+            $(pkg-config --libs sdl2 zlib) -lm
 
       - name: Bundle EXE and DLLs
         run: |
