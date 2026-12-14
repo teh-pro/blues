@@ -28,13 +28,13 @@ jobs:
 
       - name: Compile
         run: |
-          mingw32-make CC=gcc
+          mingw32-make CC="gcc -std=gnu17"
 
-      - name: Bundle EXE and DLLs
+      - name: Bundle EXEs and DLLs
         run: |
           mkdir -p release
-          cp blues.exe release/
-          ldd blues.exe | grep '/ucrt64/bin/' | awk '{print $3}' | xargs -I {} cp {} release/
+          cp *.exe release/
+          ldd release/blues.exe | grep '/ucrt64/bin/' | awk '{print $3}' | xargs -I {} cp {} release/
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
