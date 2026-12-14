@@ -1,0 +1,42 @@
+name: Build Windows Binary
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup MSYS2 and SDL2
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          install: >-
+            mingw-w64-x86_64-gcc
+            mingw-w64-x86_64-make
+            mingw-w64-x86_64-SDL2
+            mingw-w64-x86_64-zlib
+
+      - name: Compile
+        run: |
+          mingw32-make
+
+      - name: Bundle EXE and DLLs
+        run: |
+          mkdir release
+          cp blues.exe release/
+          cp /mingw64/bin/SDL2.dll release/
+          cp /mingw64/bin/zlib1.dll release/
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: blues-win64
+          path: release/*
