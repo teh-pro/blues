@@ -13,27 +13,28 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Setup MSYS2 and SDL2
+      - name: Setup MSYS2 and Dependencies
         uses: msys2/setup-msys2@v2
         with:
-          msystem: MINGW64
+          msystem: UCRT64
           update: true
           install: >-
-            mingw-w64-x86_64-gcc
-            mingw-w64-x86_64-make
-            mingw-w64-x86_64-SDL2
-            mingw-w64-x86_64-zlib
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-make
+            mingw-w64-ucrt-x86_64-pkgconf
+            mingw-w64-ucrt-x86_64-SDL2
+            mingw-w64-ucrt-x86_64-libmodplug
+            mingw-w64-ucrt-x86_64-zlib
 
       - name: Compile
         run: |
-          mingw32-make
+          make
 
       - name: Bundle EXE and DLLs
         run: |
-          mkdir release
+          mkdir -p release
           cp blues.exe release/
-          cp /mingw64/bin/SDL2.dll release/
-          cp /mingw64/bin/zlib1.dll release/
+          ldd blues.exe | grep '/ucrt64/bin/' | awk '{print $3}' | xargs -I {} cp {} release/
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
