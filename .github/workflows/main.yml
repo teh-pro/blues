@@ -1,43 +1,44 @@
-name: Build Windows Binary
+name: Build Windows 7 (Win32)
 
 on:
   workflow_dispatch:
+  push:
+    branches: [ master ]
 
 jobs:
-  build-windows:
+  build:
     runs-on: windows-latest
     defaults:
       run:
         shell: msys2 {0}
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      - name: Setup MSYS2 and Dependencies
+      - name: Setup MSYS2 MINGW32
         uses: msys2/setup-msys2@v2
         with:
-          msystem: UCRT64
+          msystem: MINGW32
           update: true
           install: >-
-            mingw-w64-ucrt-x86_64-gcc
-            mingw-w64-ucrt-x86_64-make
-            mingw-w64-ucrt-x86_64-pkgconf
-            mingw-w64-ucrt-x86_64-SDL2
-            mingw-w64-ucrt-x86_64-libmodplug
-            mingw-w64-ucrt-x86_64-zlib
+            make
+            mingw-w64-i686-gcc
+            mingw-w64-i686-SDL2
 
-      - name: Compile
+      - name: Compile for Windows 7
         run: |
-          mingw32-make CC="gcc -std=gnu17"
+          make CFLAGS="-O2 -Wall -D_WIN32_WINNT=0x0601 -DWINVER=0x0601 $(sdl2-config --cflags)" \
+               LDFLAGS="-static-libgcc $(sdl2-config --libs)"
 
-      - name: Bundle EXEs and DLLs
+      - name: Package executable and SDL2.dll
         run: |
-          mkdir -p release
-          cp *.exe release/
-          ldd release/blues.exe | grep '/ucrt64/bin/' | awk '{print $3}' | xargs -I {} cp {} release/
+          mkdir -p dist
+          cp blues.exe dist/
+          cp /mingw32/bin/SDL2.dll dist/
 
-      - name: Upload Artifact
+      - name: Upload Windows 7 Build Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: blues-win64
-          path: release/*
+          name: blues-sdl2-win7
+          path: dist/
