@@ -25,11 +25,12 @@ jobs:
             make
             mingw-w64-x86_64-gcc
             mingw-w64-x86_64-SDL2
+            mingw-w64-x86_64-libmodplug
 
       - name: Compile for Windows 7
         env:
           CPPFLAGS: "-D_WIN32_WINNT=0x0601 -DWINVER=0x0601"
-          LDFLAGS: "-static-libgcc"
+          LDFLAGS: "-static-libgcc -static-libstdc++"
         run: |
           make
 
@@ -38,6 +39,7 @@ jobs:
           mkdir -p dist
           cp blues.exe dist/
           cp /mingw64/bin/SDL*.dll dist/
+          cp /mingw64/bin/libmodplug*.dll dist/
 
       - name: Upload Windows 7 Build Artifact
         uses: actions/upload-artifact@v4
