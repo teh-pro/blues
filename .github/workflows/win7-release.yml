@@ -41,16 +41,13 @@ jobs:
 
       - name: Compile Win32 executables using existing Makefile
         env:
-          CC: i686-w64-mingw32-gcc
-          CXX: i686-w64-mingw32-g++
           CPPFLAGS: "-std=gnu17 -D_WIN32_WINNT=0x0601 -DWINVER=0x0601 -DMODPLUG_STATIC -I${{ github.workspace }}/deps/modplug-win32/include"
           LDFLAGS: "-static-libgcc -static-libstdc++ -L${{ github.workspace }}/deps/modplug-win32/lib"
-          LDLIBS: "-Wl,-Bstatic -lmodplug -lstdc++ -Wl,-Bdynamic"
         run: |
           export PATH="${{ github.workspace }}/deps/SDL2-2.30.11/i686-w64-mingw32/bin:$PATH"
           sed -i 's|/usr/local|/nonexistent|g' deps/SDL2-2.30.11/i686-w64-mingw32/bin/sdl2-config || true
           sed -i "s|^prefix=.*|prefix=${{ github.workspace }}/deps/SDL2-2.30.11/i686-w64-mingw32|" deps/SDL2-2.30.11/i686-w64-mingw32/bin/sdl2-config
-          make CC=i686-w64-mingw32-gcc
+          make CC=i686-w64-mingw32-gcc LIBS="$(sdl2-config --libs) -lmodplug -lstdc++"
 
       - name: Package Win32 executables and SDL2.dll
         run: |
@@ -65,3 +62,4 @@ jobs:
         with:
           name: blues-gh-sdl2-win32
           path: dist/
+
