@@ -50,5 +50,5 @@ jobs:
       - name: Upload Win32 Build Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: blues-sdl2-win7-win32
+          name: blues-gh-sdl2-win32
           path: dist/
