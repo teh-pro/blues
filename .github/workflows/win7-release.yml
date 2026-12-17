@@ -1,4 +1,4 @@
-name: Build Windows 7 (Win32)
+name: Win7 Build
 
 on:
   workflow_dispatch:
@@ -43,11 +43,11 @@ jobs:
         env:
           CC: i686-w64-mingw32-gcc
           CXX: i686-w64-mingw32-g++
-          PATH: "${{ github.workspace }}/deps/SDL2-2.30.11/i686-w64-mingw32/bin:${{ env.PATH }}"
           CPPFLAGS: "-std=gnu17 -D_WIN32_WINNT=0x0601 -DWINVER=0x0601 -DMODPLUG_STATIC -I${{ github.workspace }}/deps/modplug-win32/include"
           LDFLAGS: "-static-libgcc -static-libstdc++ -L${{ github.workspace }}/deps/modplug-win32/lib"
           LDLIBS: "-Wl,-Bstatic -lmodplug -lstdc++ -Wl,-Bdynamic"
         run: |
+          export PATH="${{ github.workspace }}/deps/SDL2-2.30.11/i686-w64-mingw32/bin:$PATH"
           sed -i 's|/usr/local|/nonexistent|g' deps/SDL2-2.30.11/i686-w64-mingw32/bin/sdl2-config || true
           sed -i "s|^prefix=.*|prefix=${{ github.workspace }}/deps/SDL2-2.30.11/i686-w64-mingw32|" deps/SDL2-2.30.11/i686-w64-mingw32/bin/sdl2-config
           make CC=i686-w64-mingw32-gcc
