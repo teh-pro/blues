@@ -29,15 +29,15 @@ jobs:
 
       - name: Compile for Windows 7
         env:
-          CPPFLAGS: "-D_WIN32_WINNT=0x0601 -DWINVER=0x0601"
+          CPPFLAGS: "-std=gnu17 -D_WIN32_WINNT=0x0601 -DWINVER=0x0601"
           LDFLAGS: "-static-libgcc -static-libstdc++"
         run: |
           make
 
-      - name: Package executable and DLLs
+      - name: Package executables and DLLs
         run: |
           mkdir -p dist
-          cp blues.exe dist/
+          cp *.exe dist/
           cp /mingw64/bin/SDL*.dll dist/
           cp /mingw64/bin/libmodplug*.dll dist/
 
