@@ -1,0 +1,67 @@
+name: Build Windows 7 (Win32)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ master ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install 32-bit MinGW-w64 cross-compiler
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-mingw-w64-i686 g++-mingw-w64-i686 cmake make
+
+      - name: Download 32-bit SDL2 2.30.11 MinGW SDK
+        run: |
+          mkdir -p deps
+          gh release download release-2.30.11 -R libsdl-org/SDL -p "SDL2-devel-2.30.11-mingw.tar.gz" -D deps/
+          tar -xzf deps/SDL2-devel-2.30.11-mingw.tar.gz -C deps/
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Build static 32-bit libmodplug
+        run: |
+          gh repo clone Konstanty/libmodplug deps/libmodplug-src -- --depth 1
+          cmake -S deps/libmodplug-src -B deps/libmodplug-build \
+            -DCMAKE_SYSTEM_NAME=Windows \
+            -DCMAKE_C_COMPILER=i686-w64-mingw32-gcc \
+            -DCMAKE_CXX_COMPILER=i686-w64-mingw32-g++ \
+            -DBUILD_SHARED_LIBS=OFF \
+            -DCMAKE_INSTALL_PREFIX="$PWD/deps/modplug-win32"
+          cmake --build deps/libmodplug-build --target install
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Compile Win32 executables using existing Makefile
+        env:
+          CC: i686-w64-mingw32-gcc
+          CXX: i686-w64-mingw32-g++
+          PATH: "${{ github.workspace }}/deps/SDL2-2.30.11/i686-w64-mingw32/bin:${{ env.PATH }}"
+          CPPFLAGS: "-std=gnu17 -D_WIN32_WINNT=0x0601 -DWINVER=0x0601 -DMODPLUG_STATIC -I${{ github.workspace }}/deps/modplug-win32/include"
+          LDFLAGS: "-static-libgcc -static-libstdc++ -L${{ github.workspace }}/deps/modplug-win32/lib"
+          LDLIBS: "-Wl,-Bstatic -lmodplug -lstdc++ -Wl,-Bdynamic"
+        run: |
+          sed -i 's|/usr/local|/nonexistent|g' deps/SDL2-2.30.11/i686-w64-mingw32/bin/sdl2-config || true
+          sed -i "s|^prefix=.*|prefix=${{ github.workspace }}/deps/SDL2-2.30.11/i686-w64-mingw32|" deps/SDL2-2.30.11/i686-w64-mingw32/bin/sdl2-config
+          make CC=i686-w64-mingw32-gcc
+
+      - name: Package Win32 executables and SDL2.dll
+        run: |
+          mkdir -p dist
+          cp blues* bbja* p2* dist/ 2>/dev/null || true
+          rm -f dist/*.o dist/*.d
+          for f in dist/blues dist/bbja dist/p2; do [ -f "$f" ] && mv "$f" "$f.exe"; done
+          cp deps/SDL2-2.30.11/i686-w64-mingw32/bin/SDL2.dll dist/
+
+      - name: Upload Win32 Build Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: blues-gh-sdl2-win32
+          path: dist/
