@@ -40,7 +40,7 @@ jobs:
         run: |
           mkdir -p dist
           cp *.exe dist/
-          curl -L -o sdl2.zip https://github.com
+          curl -fL -o sdl2.zip https://github.com
           unzip -o sdl2.zip SDL2.dll -d dist/
 
       - name: Upload Windows 7 Build Artifact
