@@ -1,4 +1,4 @@
-name: Build Windows 7 (Win32)
+name: Build Windows 7 (Win64)
 
 on:
   workflow_dispatch:
@@ -16,29 +16,31 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup MSYS2 MINGW32
+      - name: Setup MSYS2 MINGW64
         uses: msys2/setup-msys2@v2
         with:
-          msystem: MINGW32
+          msystem: MINGW64
           update: true
           install: >-
             make
-            mingw-w64-i686-gcc
-            mingw-w64-i686-SDL2
+            mingw-w64-x86_64-gcc
+            mingw-w64-x86_64-SDL2
 
       - name: Compile for Windows 7
+        env:
+          CPPFLAGS: "-D_WIN32_WINNT=0x0601 -DWINVER=0x0601"
+          LDFLAGS: "-static-libgcc"
         run: |
-          make CFLAGS="-O2 -Wall -D_WIN32_WINNT=0x0601 -DWINVER=0x0601 $(sdl2-config --cflags)" \
-               LDFLAGS="-static-libgcc $(sdl2-config --libs)"
+          make
 
-      - name: Package executable and SDL2.dll
+      - name: Package executable and DLLs
         run: |
           mkdir -p dist
           cp blues.exe dist/
-          cp /mingw32/bin/SDL2.dll dist/
+          cp /mingw64/bin/SDL*.dll dist/
 
       - name: Upload Windows 7 Build Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: blues-sdl2-win7
+          name: blues-sdl2-win7-x64
           path: dist/
