@@ -39,14 +39,25 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
 
-      - name: Compile Win32 executables
+      - name: Compile Win32 executables using existing Makefile
+        env:
+          CC: i686-w64-mingw32-gcc
+          CXX: i686-w64-mingw32-g++
+          PATH: "${{ github.workspace }}/deps/SDL2-2.30.11/i686-w64-mingw32/bin:${{ env.PATH }}"
+          CPPFLAGS: "-std=gnu17 -D_WIN32_WINNT=0x0601 -DWINVER=0x0601 -DMODPLUG_STATIC -I${{ github.workspace }}/deps/modplug-win32/include"
+          LDFLAGS: "-static-libgcc -static-libstdc++ -L${{ github.workspace }}/deps/modplug-win32/lib"
+          LDLIBS: "-Wl,-Bstatic -lmodplug -lstdc++ -Wl,-Bdynamic"
         run: |
-          make -f Makefile.win32
+          sed -i 's|/usr/local|/nonexistent|g' deps/SDL2-2.30.11/i686-w64-mingw32/bin/sdl2-config || true
+          sed -i "s|^prefix=.*|prefix=${{ github.workspace }}/deps/SDL2-2.30.11/i686-w64-mingw32|" deps/SDL2-2.30.11/i686-w64-mingw32/bin/sdl2-config
+          make CC=i686-w64-mingw32-gcc
 
       - name: Package Win32 executables and SDL2.dll
         run: |
           mkdir -p dist
-          cp blues.exe bbja.exe p2.exe dist/
+          cp blues* bbja* p2* dist/ 2>/dev/null || true
+          rm -f dist/*.o dist/*.d
+          for f in dist/blues dist/bbja dist/p2; do [ -f "$f" ] && mv "$f" "$f.exe"; done
           cp deps/SDL2-2.30.11/i686-w64-mingw32/bin/SDL2.dll dist/
 
       - name: Upload Win32 Build Artifact
