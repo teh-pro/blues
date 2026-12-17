@@ -1,4 +1,4 @@
-name: Build Windows 7 (Win64)
+name: Build Windows 7 (Win64 Static)
 
 on:
   workflow_dispatch:
@@ -23,26 +23,25 @@ jobs:
           update: true
           install: >-
             make
+            unzip
             mingw-w64-x86_64-gcc
             mingw-w64-x86_64-SDL2
             mingw-w64-x86_64-libmodplug
 
       - name: Compile for Windows 7
         env:
-          CPPFLAGS: "-std=gnu17 -D_WIN32_WINNT=0x0601 -DWINVER=0x0601"
+          CPPFLAGS: "-std=gnu17 -D_WIN32_WINNT=0x0601 -DWINVER=0x0601 -DMODPLUG_STATIC"
           LDFLAGS: "-static-libgcc -static-libstdc++"
+          LDLIBS: "-Wl,-Bstatic -lmodplug -lstdc++ -Wl,-Bdynamic"
         run: |
           make
 
-      - name: Package executables and DLLs
+      - name: Package executables and SDL2.dll
         run: |
           mkdir -p dist
           cp *.exe dist/
-          cp /mingw64/bin/SDL*.dll dist/
-          cp /mingw64/bin/libmodplug*.dll dist/
-          cp /mingw64/bin/libstdc++-6.dll dist/
-          cp /mingw64/bin/libgcc_s_seh-1.dll dist/
-          cp /mingw64/bin/libwinpthread-1.dll dist/
+          curl -L -o sdl2.zip https://github.com
+          unzip -o sdl2.zip SDL2.dll -d dist/
 
       - name: Upload Windows 7 Build Artifact
         uses: actions/upload-artifact@v4
