@@ -47,15 +47,20 @@ jobs:
           export PATH="${{ github.workspace }}/deps/SDL2-2.30.11/i686-w64-mingw32/bin:$PATH"
           sed -i 's|/usr/local|/nonexistent|g' deps/SDL2-2.30.11/i686-w64-mingw32/bin/sdl2-config || true
           sed -i "s|^prefix=.*|prefix=${{ github.workspace }}/deps/SDL2-2.30.11/i686-w64-mingw32|" deps/SDL2-2.30.11/i686-w64-mingw32/bin/sdl2-config
-          make -k CC="i686-w64-mingw32-gcc -std=gnu17" || true
+          find . -name '*.c' -exec i686-w64-mingw32-gcc $CPPFLAGS -std=gnu17 -Wall -Wno-unused-function -D_GNU_SOURCE -MMD $(sdl2-config --cflags) -I. -O2 -c {} -o {}.o \; || true
+          for f in *.c.o bb/*.c.o ja/*.c.o p2/*.c.o; do [ -f "$f" ] && mv "$f" "${f%.c.o}.o"; done
           make CC="i686-w64-mingw32-g++"
 
       - name: Package Win32 executables and SDL2.dll
         run: |
           mkdir -p dist
-          cp blues* bbja* p2* dist/ 2>/dev/null || true
-          rm -f dist/*.o dist/*.d
-          for f in dist/blues dist/bbja dist/p2; do [ -f "$f" ] && mv "$f" "$f.exe"; done
+          for f in blues bbja pre2 p2; do
+            if [ -f "$f.exe" ]; then
+              cp "$f.exe" dist/
+            elif [ -f "$f" ]; then
+              cp "$f" "dist/$f.exe"
+            fi
+          done
           cp deps/SDL2-2.30.11/i686-w64-mingw32/bin/SDL2.dll dist/
 
       - name: Upload Win32 Build Artifact
